@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoanLens - Loan Eligibility Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0620;--vio:#8b5cf6;--pink:#ec4899;--ora:#fb923c;--cy:#22d3ee;--grn:#34d399;--red:#fb7185;--text:#f3eefe;--mute:#a79ac9;--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.aur{position:fixed;inset:0;z-index:-2;background:radial-gradient(60% 50% at 15% 10%,rgba(139,92,246,.45),transparent),radial-gradient(50% 45% at 90% 20%,rgba(236,72,153,.35),transparent),radial-gradient(55% 50% at 60% 100%,rgba(251,146,60,.28),transparent);animation:aur 16s ease-in-out infinite alternate}
+@keyframes aur{to{filter:hue-rotate(35deg) saturate(1.2);transform:scale(1.08)}}
+.coins{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.coin{position:absolute;bottom:-60px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;color:#5b3200;background:radial-gradient(circle at 30% 30%,#fde68a,#f59e0b);opacity:.28;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) rotate(540deg)}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+nav{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;position:sticky;top:0;z-index:5;background:rgba(12,6,32,.7);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo svg{width:42px;height:42px;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo b{font-size:1.5rem;font-weight:800;background:linear-gradient(90deg,var(--ora),var(--pink),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{font-size:.75rem;padding:5px 14px;border-radius:20px;border:1px solid var(--line);color:var(--mute)}
+.hero{max-width:1050px;margin:0 auto;padding:34px 18px 8px;display:flex;align-items:center;gap:30px;flex-wrap:wrap;justify-content:center;animation:up .8s both}
+.hero .t{flex:1;min-width:280px}
+.hero h1{font-size:clamp(2rem,5vw,3.3rem);font-weight:800;line-height:1.08}
+.hero h1 span{background:linear-gradient(90deg,var(--ora),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mute);margin-top:12px;max-width:460px}
+.steps{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.steps span{font-size:.75rem;background:rgba(255,255,255,.08);padding:6px 12px;border-radius:20px}
+.hero svg{width:min(330px,80vw);height:auto;animation:flo 5s ease-in-out infinite}
+@keyframes flo{50%{transform:translateY(-14px)}}
+.wrap{max-width:1050px;margin:18px auto 40px;padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.pill{display:none}}
+.card{position:relative;border-radius:24px;padding:24px;background:rgba(22,12,52,.72);backdrop-filter:blur(14px);animation:up .8s .15s both}
+.card::before{content:"";position:absolute;inset:0;border-radius:24px;padding:1.5px;background:linear-gradient(120deg,var(--vio),var(--pink),var(--ora),var(--vio));background-size:300% 300%;animation:bd 6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+@keyframes bd{to{background-position:300% 0}}
+.card h2{font-size:1.15rem;margin-bottom:4px}
+label{display:block;font-size:.72rem;color:var(--mute);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+input,select{width:100%;padding:11px 13px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:13px;color:var(--text);font:inherit;font-size:.92rem;outline:none;transition:.2s}
+select option{background:#1a0f3a}
+input:focus,select:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(236,72,153,.22)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;margin-top:18px;padding:14px;border:none;border-radius:14px;font:inherit;font-weight:800;font-size:1.02rem;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--vio),var(--pink),var(--ora));background-size:200% 100%;transition:.4s;box-shadow:0 10px 30px rgba(236,72,153,.3)}
+.btn:hover{background-position:100% 0;transform:translateY(-3px)}
+.err{color:var(--red);font-size:.8rem;margin-top:8px;min-height:1em}
+#out{display:none}
+.gauge{position:relative;width:200px;height:200px;margin:4px auto 8px}
+.gauge svg{transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:15;stroke-linecap:round}
+.gauge .bg{stroke:rgba(255,255,255,.1)}
+.gauge .fg{stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1),stroke .4s;filter:drop-shadow(0 0 8px currentColor)}
+.gauge div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge b{font-family:'Space Grotesk';font-size:2.8rem;font-weight:700}.gauge small{color:var(--mute);font-size:.75rem}
+.verdict{text-align:center;font-size:1.35rem;font-weight:800}
+.vsub{text-align:center;color:var(--mute);font-size:.82rem;margin:2px 0 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px;align-items:center}
+.kpi{background:rgba(255,255,255,.06);border-radius:14px;padding:10px;text-align:center;margin-bottom:8px}
+.kpi b{display:block;font-family:'Space Grotesk';font-size:1.05rem;color:var(--ora)}.kpi span{font-size:.7rem;color:var(--mute)}
+.donut{position:relative;width:110px;height:110px;margin:auto}
+.donut svg{transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:14}
+.donut .i{stroke:var(--pink)}.donut .p{stroke:var(--cy);transition:stroke-dasharray 1.2s}
+.donut div{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--mute);text-align:center}
+.leg{font-size:.72rem;color:var(--mute);text-align:center;margin-bottom:8px}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 8px}
+h3{font-size:.85rem;margin:14px 0 8px;color:var(--ora)}
+.f{display:grid;grid-template-columns:118px 1fr 50px;gap:8px;align-items:center;font-size:.78rem;margin:6px 0}
+.f i{display:block;height:9px;border-radius:6px;transition:width 1s}
+.f.p i{background:linear-gradient(90deg,var(--grn),var(--cy))}.f.n i{background:linear-gradient(90deg,var(--red),var(--pink))}
+.f em{font-style:normal;text-align:right;color:var(--mute)}
+.tip{background:rgba(251,146,60,.1);border-left:3px solid var(--ora);padding:9px 12px;border-radius:9px;font-size:.82rem;margin:7px 0;animation:up .5s both}
+.warn{background:rgba(251,113,133,.13);border-left:3px solid var(--red);padding:9px 12px;border-radius:9px;font-size:.8rem;margin-bottom:10px}
+.empty{text-align:center;color:var(--mute);padding:46px 10px;font-size:.92rem}
+.empty div{font-size:3rem;animation:flo 3s ease-in-out infinite}
+.about{grid-column:1/-1;font-size:.8rem;color:var(--mute);line-height:1.65}
+.about b{color:var(--text)}
+.shake{animation:shake .5s}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:20;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="aur"></div><div class="coins" id="coins"></div>
+<nav>
+  <div class="logo">
+    <svg viewBox="0 0 48 48" aria-label="LoanLens logo">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset=".5" stop-color="#ec4899"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+      <circle cx="22" cy="22" r="16" fill="none" stroke="url(#g)" stroke-width="5"/>
+      <path d="M34 34l10 10" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+      <text x="22" y="28" text-anchor="middle" font-size="18" font-weight="800" fill="#fde68a" font-family="Outfit">₹</text>
+    </svg><b>LoanLens</b>
+  </div>
+  <span class="pill">AI Loan Eligibility Predictor</span>
+</nav>
+
+<div class="hero">
+  <div class="t">
+    <h1>Know your loan <span>chances</span> in seconds.</h1>
+    <p>A machine-learning model trained on <b id="ns"></b> real loan applications predicts your approval probability, EMI and what to improve.</p>
+    <div class="steps"><span>① Enter details</span><span>② Predict</span><span>③ Improve with tips</span></div>
+  </div>
+  <svg viewBox="0 0 320 260" aria-hidden="true">
+    <defs><linearGradient id="h1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+    <ellipse cx="160" cy="235" rx="120" ry="14" fill="rgba(0,0,0,.35)"/>
+    <rect x="70" y="110" width="120" height="115" rx="10" fill="url(#h1)"/>
+    <path d="M55 118L130 55l75 63z" fill="#fb923c"/>
+    <rect x="115" y="160" width="30" height="65" rx="6" fill="#0c0620" opacity=".55"/>
+    <rect x="82" y="130" width="26" height="24" rx="5" fill="#fde68a" opacity=".85"/><rect x="152" y="130" width="26" height="24" rx="5" fill="#fde68a" opacity=".85"/>
+    <rect x="215" y="170" width="18" height="55" rx="4" fill="#22d3ee"/><rect x="240" y="140" width="18" height="85" rx="4" fill="#34d399"/><rect x="265" y="105" width="18" height="120" rx="4" fill="#ec4899"/>
+    <circle cx="245" cy="70" r="32" fill="url(#h2)"/><circle cx="245" cy="70" r="24" fill="none" stroke="#b45309" stroke-width="2" opacity=".5"/>
+    <text x="245" y="81" text-anchor="middle" font-size="30" font-weight="800" fill="#7c2d12" font-family="Outfit">₹</text>
+    <path d="M30 60l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#fde68a"/>
+  </svg>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>📝 Applicant details</h2>
+    <div class="row">
+      <div><label>Marital status</label><select id="married"><option value="1">Married</option><option value="0">Single</option></select></div>
+      <div><label>Dependents</label><select id="dep"><option>0</option><option>1</option><option>2</option><option value="3">3 or more</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Education</label><select id="edu"><option value="1">Graduate</option><option value="0">Not graduate</option></select></div>
+      <div><label>Employment</label><select id="self"><option value="0">Salaried / other</option><option value="1">Self-employed</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Your monthly income (₹)</label><input id="inc" type="number" min="0" placeholder="e.g. 30000"></div>
+      <div><label>Co-applicant income (₹)</label><input id="co" type="number" min="0" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>Loan amount (₹)</label><input id="amt" type="number" min="1000" placeholder="e.g. 300000"></div>
+      <div><label>Loan term</label>
+        <select id="term"><option value="12">1 year</option><option value="36">3 years</option><option value="60">5 years</option><option value="84">7 years</option><option value="120">10 years</option><option value="180">15 years</option><option value="240">20 years</option><option value="300">25 years</option><option value="360" selected>30 years</option><option value="480">40 years</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Credit history</label><select id="ch"><option value="1">Good (CIBIL ~650+, dues paid)</option><option value="0">Poor / defaults</option></select></div>
+      <div><label>Property area</label><select id="area"><option value="urban">Urban</option><option value="semi" selected>Semi-urban</option><option value="rural">Rural</option></select></div>
+    </div>
+    <label>Interest rate for EMI display (% p.a.)</label><input id="rate" type="number" step="0.1" value="9">
+    <div class="err" id="err"></div>
+    <button class="btn" id="go">✨ Predict eligibility</button>
+  </div>
+
+  <div class="card" id="res">
+    <div class="empty" id="empty"><div>📊</div><br>Fill in the details and click <b>Predict eligibility</b> to see your approval probability, EMI chart, key factors and tips.</div>
+    <div id="out">
+      <div id="warn"></div>
+      <div class="gauge"><svg viewBox="0 0 160 160" width="200" height="200"><circle class="bg" cx="80" cy="80" r="70"/><circle class="fg" id="fg" cx="80" cy="80" r="70"/></svg><div><b id="pct">0%</b><small>approval chance</small></div></div>
+      <div class="verdict" id="vd"></div>
+      <div class="vsub" id="vs"></div>
+      <div class="two">
+        <div><div class="kpi"><b id="emi">-</b><span>Estimated EMI</span></div><div class="kpi"><b id="ratio">-</b><span>EMI as % of income</span></div></div>
+        <div><div class="donut"><svg viewBox="0 0 110 110" width="110" height="110"><circle class="i" cx="55" cy="55" r="42"/><circle class="p" id="dp" cx="55" cy="55" r="42" stroke-dasharray="0 264"/></svg><div>Total<br>repayment</div></div></div>
+      </div>
+      <div class="leg"><i style="background:var(--cy)"></i>Principal <b id="lp"></b><i style="background:var(--pink)"></i>Interest <b id="li"></b></div>
+      <h3>🔍 What is driving this result (vs. an average applicant)</h3>
+      <div id="factors"></div>
+      <h3>💡 Suggestions</h3>
+      <div id="tips"></div>
+    </div>
+  </div>
+
+  <div class="card about" id="about"></div>
+</div>
+
+<script>
+const M = {"features": ["credit_history", "married", "graduate", "self_employed", "dependents", "semiurban", "urban", "log_total_income", "log_loan_amount", "term_years", "emi_to_income"], "mean": [0.8550488599348535, 0.6530944625407166, 0.7817589576547231, 0.13355048859934854, 0.744299674267101, 0.3794788273615635, 0.3289902280130293, 8.669413562902246, 4.857250194811088, 28.534201954397393, 0.07739091250878988], "scale": [0.35205156874946725, 0.4759853837455192, 0.41305192141100605, 0.34016871636619356, 1.0088008885161153, 0.485257299734745, 0.46984641946594025, 0.5446574620738445, 0.49559166063018034, 5.36467844811994, 0.07895240380635518], "coef": [1.3233283660155182, 0.24448204146988697, 0.16415854281140607, -0.008765092680998367, 0.026842550014429464, 0.4178052661154909, 0.06436295011099166, -0.08104415384860642, -0.07333148535750146, -0.22278608482525533, -0.24999760868534165], "intercept": 0.844237355047938, "cv_accuracy": 0.805, "holdout_accuracy": 0.854, "samples": 614, "approval_rate": 0.687};
+const $ = id => document.getElementById(id);
+$("ns").textContent = M.samples;
+$("about").innerHTML = "<b>About the model.</b> Algorithm: Logistic Regression (scikit-learn) with standardised features, trained on the public Analytics Vidhya \"Loan Prediction\" dataset (" + M.samples + " applications, " + Math.round(M.approval_rate * 100) + "% approved). Accuracy: <b>" + (M.cv_accuracy * 100).toFixed(1) + "%</b> (5-fold cross-validation) and <b>" + (M.holdout_accuracy * 100).toFixed(1) + "%</b> on a held-out test set. Gender is deliberately <b>not</b> used as an input. The prediction runs entirely in your browser; no data is sent anywhere. This is an educational estimate, not a bank decision.";
+
+/* floating coins background */
+for (let i = 0; i < 14; i++) {
+  const c = document.createElement("div"); c.className = "coin"; c.textContent = "₹";
+  const s = 22 + Math.random() * 30; c.style.cssText = `left:${Math.random() * 96}%;width:${s}px;height:${s}px;font-size:${s * .5}px;animation-duration:${14 + Math.random() * 16}s;animation-delay:${-Math.random() * 25}s`;
+  $("coins").appendChild(c);
+}
+function confetti() {
+  const cols = ["#fb923c", "#ec4899", "#8b5cf6", "#22d3ee", "#fde68a", "#34d399"];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("div"); c.className = "conf";
+    c.style.left = Math.random() * 100 + "vw"; c.style.background = cols[i % 6];
+    c.style.animationDuration = 1.7 + Math.random() * 1.6 + "s"; c.style.animationDelay = Math.random() * .4 + "s";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+  }
+}
+
+const LABELS = {credit_history:"Credit history", semiurban:"Property area", urban:"Property area", married:"Marital status", graduate:"Education", dependents:"Dependents", self_employed:"Employment type", log_total_income:"Income vs loan", log_loan_amount:"Income vs loan", term_years:"Income vs loan", emi_to_income:"Income vs loan"};
+
+function feats(a) {
+  const total = a.inc + a.co, loanK = a.amt / 1000, emi = a.amt / a.term;
+  return {credit_history: a.ch, married: a.married, graduate: a.edu, self_employed: a.self, dependents: a.dep,
+    semiurban: a.area === "semi" ? 1 : 0, urban: a.area === "urban" ? 1 : 0,
+    log_total_income: Math.log(total), log_loan_amount: Math.log(loanK), term_years: a.term / 12, emi_to_income: emi / total};
+}
+function predict(a) {
+  const f = feats(a), parts = {}; let z = M.intercept;
+  M.features.forEach((n, i) => { const c = M.coef[i] * (f[n] - M.mean[i]) / M.scale[i]; z += c; parts[LABELS[n]] = (parts[LABELS[n]] || 0) + c; });
+  return {p: 1 / (1 + Math.exp(-z)), parts};
+}
+function emiCalc(P, annual, n) { const r = annual / 1200; return r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+
+$("go").onclick = () => {
+  const a = {married: +$("married").value, dep: +$("dep").value, edu: +$("edu").value, self: +$("self").value,
+    inc: +$("inc").value, co: +$("co").value || 0, amt: +$("amt").value, term: +$("term").value,
+    ch: +$("ch").value, area: $("area").value}, rate = +$("rate").value || 0;
+  if (!(a.inc > 0) || !(a.amt >= 1000) || a.co < 0) { $("err").textContent = "Enter a valid monthly income and loan amount (min ₹1,000)."; return; }
+  $("err").textContent = "";
+  const r = predict(a), p = r.p, pc = Math.round(p * 100), total = a.inc + a.co;
+  const col = p >= .65 ? "#34d399" : p >= .5 ? "#fb923c" : "#fb7185";
+  $("empty").style.display = "none"; $("out").style.display = "block";
+
+  let w = "";
+  if (a.amt > 700000 || total > 90000) w += '<div class="warn">⚠ Your loan amount or income is above the range in the training data (loans up to ₹7 lakh, income up to ~₹80k/month). The prediction is less reliable.</div>';
+  $("warn").innerHTML = w;
+
+  $("fg").style.stroke = col; $("fg").style.color = col; $("fg").style.strokeDashoffset = 440;
+  setTimeout(() => $("fg").style.strokeDashoffset = 440 * (1 - p), 30);
+  let n = 0; const t = setInterval(() => { n = Math.min(pc, n + Math.ceil(pc / 30)); $("pct").textContent = n + "%"; if (n >= pc) clearInterval(t); }, 28);
+  $("pct").style.color = col; $("vd").style.color = col;
+  $("vd").textContent = p >= .65 ? "Likely eligible ✅" : p >= .5 ? "Borderline ⚠️" : "Unlikely to be approved ❌";
+  $("vs").textContent = p >= .5 ? "The model predicts: loan APPROVED" : "The model predicts: loan REJECTED";
+  if (p >= .65) confetti(); else if (p < .5) { $("res").classList.remove("shake"); void $("res").offsetWidth; $("res").classList.add("shake"); }
+
+  const e = emiCalc(a.amt, rate, a.term), totalPay = e * a.term, interest = Math.max(0, totalPay - a.amt);
+  $("emi").textContent = inr(e) + "/mo"; $("ratio").textContent = (e / total * 100).toFixed(0) + "%";
+  $("lp").textContent = inr(a.amt); $("li").textContent = inr(interest);
+  $("dp").setAttribute("stroke-dasharray", "0 264");
+  setTimeout(() => $("dp").setAttribute("stroke-dasharray", (264 * a.amt / (a.amt + interest)) + " 264"), 30);
+
+  const ent = Object.entries(r.parts).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])), mx = Math.max(...ent.map(x => Math.abs(x[1])), .01);
+  $("factors").innerHTML = ent.map(([k, v]) => `<div class="f ${v >= 0 ? "p" : "n"}"><span>${k}</span><i style="width:${Math.max(4, Math.abs(v) / mx * 100)}%"></i><em>${v >= 0 ? "+" : ""}${v.toFixed(2)}</em></div>`).join("");
+
+  const tips = [];
+  if (!a.ch) { const q = predict({...a, ch: 1}).p; tips.push(`Credit history is the strongest factor. With a good credit history your chance would be about <b>${Math.round(q * 100)}%</b>. Clear dues and build your CIBIL score.`); }
+  const lower = predict({...a, amt: a.amt * .75}).p;
+  if (lower - p > .02) tips.push(`Reducing the loan to ${inr(a.amt * .75)} could raise your chance to about <b>${Math.round(lower * 100)}%</b>.`);
+  if (!a.co) { const q = predict({...a, co: a.inc * .5}).p; if (q - p > .02) tips.push(`Adding a co-applicant earning around ${inr(a.inc * .5)}/month could raise your chance to about <b>${Math.round(q * 100)}%</b>.`); }
+  if (e / total > .45) tips.push(`Your EMI would take ${(e / total * 100).toFixed(0)}% of income, which is high. Lenders usually prefer under 40-50%.`);
+  if (!tips.length) tips.push("Your profile looks strong. Keep your credit history clean and compare interest rates across lenders.");
+  $("tips").innerHTML = tips.map(x => `<div class="tip">💡 ${x}</div>`).join("");
+  if (window.innerWidth < 820) $("res").scrollIntoView({behavior: "smooth"});
+};
+</script>
+</body>
+</html>
